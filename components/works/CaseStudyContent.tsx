@@ -37,7 +37,9 @@ import Lightbox from "@/components/works/Lightbox";
   column; works without one keep the template blue (2026-10-08).
 */
 
-const CREDIT_ORDER = ["Timeline", "Role", "Team", "Disciplines"];
+const CREDIT_ORDER = ["Timeline", "Role", "Team", "Disciplines", "Scope"];
+/* the credit rows that render as tag chips */
+const TAG_LABELS = ["Disciplines", "Scope"];
 
 export default function CaseStudyContent({ work, variant }: { work: Work; variant: "page" | "overlay" }) {
   const isOverlay = variant === "overlay";
@@ -53,6 +55,9 @@ export default function CaseStudyContent({ work, variant }: { work: Work; varian
   const credits = (HIDE_NEEDS ? work.credits.filter((c) => !isNeed(c.value)) : work.credits)
     .slice()
     .sort((a, b) => CREDIT_ORDER.indexOf(a.label) - CREDIT_ORDER.indexOf(b.label));
+
+  const tagRow = credits.find((c) => TAG_LABELS.includes(c.label) && !isNeed(c.value));
+  const roleRow = credits.find((c) => c.label === "Role" && !isNeed(c.value));
 
   const fade = (delay: number) => ({
     initial: { opacity: 0 },
@@ -113,17 +118,30 @@ export default function CaseStudyContent({ work, variant }: { work: Work; varian
         {/* "The point." line removed from under the title (Margaret, 2026-11-14: it felt arbitrary). Each study says the same sentence again as the second paragraph of its Setup section, a screen below, so here it was a repeat. The `point` field stays in lib/works.ts. */}
       </motion.div>
 
-      {/* credits - four columns on desktop, two on phones */}
+      {/* credits: Timeline, Team and SCOPE, three columns on desktop and two on phones (Margaret, 2026-12-10, after
+          Rachel Chen's studies, which head with Collaborators / Timeline / Scope). Scope is the KINDS OF WORK only, one
+          to a line: the Disciplines credit (some studies already call it Scope). The Role credit is not shown when there
+          is a Scope: a job title under "Scope" made no sense, and each study says the role in its Setup. Pills for the
+          disciplines were tried four ways that day and dropped. The data keeps both credits. */}
       <motion.dl
         {...fade(isOverlay ? 0.5 : 0.45)}
-        className="mt-[5vh] grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4"
+        className={`mt-[5vh] grid grid-cols-2 gap-x-8 gap-y-5 ${tagRow ? "md:grid-cols-3" : "md:grid-cols-4"}`}
       >
-        {credits.map((c) => (
-          <div key={c.label}>
-            <dt className="study-label">{c.label}</dt>
-            <dd className="study-body mt-1 text-ink/70">{c.value}</dd>
-          </div>
-        ))}
+        {/* Team, Timeline, Scope, as Rachel Chen's studies order them (Collaborators / Timeline / Scope): the two lists on
+            the outside and the one-line date between them, every column the same kind of thing: a label over short lines,
+            one name or one kind of work to a line. A wrapped comma line beside a stacked list beside a single line read as
+            three different objects (Margaret, 2026-12-10: "it looks awkward"). */}
+        {[...credits.filter((c) => c.label === "Team"), ...credits.filter((c) => c !== tagRow && c.label !== "Team" && !(tagRow && c === roleRow)), ...(tagRow ? [{ ...tagRow, label: "Scope" }] : [])].map((c) => {
+          const lines = c.label === "Team" || c.label === "Scope" ? c.value.split(",").map((t) => t.trim()).filter(Boolean) : [c.value];
+          return (
+            <div key={c.label} className={c.label === "Timeline" ? "order-last md:order-none" : undefined /* on a phone the two lists sit side by side and the date goes under them */}>
+              <dt className="study-label">{c.label}</dt>
+              <dd className="study-body mt-1 text-ink/70">
+                {lines.map((t) => <span key={t} className="block">{c.label === "Scope" ? t.charAt(0).toUpperCase() + t.slice(1) : t}</span>)}
+              </dd>
+            </div>
+          );
+        })}
       </motion.dl>
 
       {/* sections; the rail is fixed to the gutter and renders independently */}

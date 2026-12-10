@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import type { Block, Media, Visual, Work } from "@/lib/works";
 import StudyVideo from "@/components/works/StudyVideo";
+import NoteStage from "@/components/works/Notes";
 import IntegrationSnippet from "@/components/works/motion/IntegrationSnippet";
 import BeforeAfterSlider from "@/components/works/motion/BeforeAfterSlider";
 import ResearchFunnel from "@/components/works/motion/ResearchFunnel";
@@ -155,6 +156,9 @@ const isPortrait = (media: Media) => {
 
 /* ---------- blocks ---------- */
 
+/* Only phone screens and cut-outs sit on the wall (.study-stage). Web-format visuals (dashboards, sites, recordings of
+   them) stand on their own, edge to edge: the wall was tried for them on 2026-12-10 and taken back the same day
+   (Margaret: "you don't need that for the others, it's web format"). */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   /* a section's heading is a sentence that tells the story, set large in ink
      (feedback, 2026-11-04: someone should get the project from the titles) */
@@ -397,7 +401,8 @@ function VisualView({ visual }: { visual: Visual }) {
     const rowMax = (media: Media[]) => TALL_H * media.reduce((n, m) => n + ratio(m), 0) + TALL_GAP * (media.length - 1);
     const row = (media: Media[], muted?: boolean, grouped?: boolean) => {
       const stage = allTall(media);
-      const items = (
+      /* layer: a staged row with notes hands each picture its numbers and cards (Notes.tsx) */
+      const items = (layer?: (i: number) => React.ReactNode) => (
         <>
         {media.map((m, i) => {
           const [w, h] = SIZES[m.src] ?? [1200, 1600];
@@ -426,20 +431,37 @@ function VisualView({ visual }: { visual: Visual }) {
               {img}
             </motion.div>
           ) : (
-            <div key={m.src} className={stage ? "w-full" : undefined} style={stage ? { flex: `${Math.round(ratio(m) * 1000)} 1 0%` } /* x1000: grow factors that sum to less than 1 only hand out part of the row, which left a lone screen at under half its size */ : undefined}>{stage && !cutout ? <PhoneFrame className="w-full">{img}</PhoneFrame> : img}</div>
+            <div key={m.src} data-note-wide={!stage && layer ? "" : undefined} className={stage ? "relative w-full" : layer ? "relative" : undefined} style={stage ? { flex: `${Math.round(ratio(m) * 1000)} 1 0%` } /* x1000: grow factors that sum to less than 1 only hand out part of the row, which left a lone screen at under half its size */ : undefined}>{stage && !cutout ? <PhoneFrame className="w-full">{img}</PhoneFrame> : img}{layer?.(i)}</div>
           );
         })}
         </>
       );
       return stage ? (
         /* phone screens are tall and narrow: set from the left they left most of the column empty beside them (Margaret, 2026-11-14). They sit centred on a stage as wide as the column, in the same paper tone as the phone animation, with room around them. */
+        visual.notes?.length && !muted && !grouped ? (
+          <NoteStage notes={visual.notes} className="study-stage rounded-[6px] px-4 py-8 md:px-8 md:py-16">
+            {(layer) => (
+              <div className={`mx-auto grid grid-cols-2 gap-3 md:flex md:gap-10 ${cutout ? "items-end" : "items-start"}`} style={{ maxWidth: rowMax(media) }}>
+                {items((i) => layer(i, { frame: !cutout, count: media.length }))}
+              </div>
+            )}
+          </NoteStage>
+        ) : (
         <div className="study-stage rounded-[6px] px-4 py-8 md:px-8 md:py-16">
           <div className={`mx-auto grid grid-cols-2 gap-3 md:flex md:gap-10 ${cutout ? "items-end" : "items-start"}`} style={{ maxWidth: rowMax(media) }}>
-            {items}
+            {items()}
           </div>
         </div>
+        )
       ) : (
-        <div className="grid grid-flow-col auto-cols-fr items-start gap-3 md:gap-4">{items}</div>
+        /* wide screenshots side by side: with notes, each picture carries its numbers and the cards open inside it */
+        visual.notes?.length && !muted && !grouped ? (
+          <NoteStage notes={visual.notes}>
+            {(layer) => <div className="grid grid-flow-col auto-cols-fr items-start gap-3 md:gap-4">{items((i) => layer(i, { frame: false, count: media.length, wide: true }))}</div>}
+          </NoteStage>
+        ) : (
+        <div className="grid grid-flow-col auto-cols-fr items-start gap-3 md:gap-4">{items()}</div>
+        )
       );
     };
     return (
@@ -456,6 +478,22 @@ function VisualView({ visual }: { visual: Visual }) {
         ) : (
           row(visual.media ?? [])
         )}
+        <figcaption>{caption}</figcaption>
+      </figure>
+    );
+  }
+  /* one picture with notes: the numbers sit on it and each note opens beside its number, inside the picture */
+  if (visual.notes?.length) {
+    return (
+      <figure className="space-y-3">
+        <NoteStage notes={visual.notes}>
+          {(layer) => (
+            <div className="relative" data-note-wide="">
+              <MediaView media={visual.media} />
+              {layer(0, { frame: false, count: 1, wide: true })}
+            </div>
+          )}
+        </NoteStage>
         <figcaption>{caption}</figcaption>
       </figure>
     );
@@ -482,7 +520,11 @@ function EssayBlock({ block }: { block: Extract<Block, { type: "essay" }> }) {
   /* what section this is, in grey over the heading: the group's own label, or the rail's name for it */
   const kicker = block.eyebrow ?? (typeof block.rail === "string" ? block.rail : null);
   const head = (
-    <header className="space-y-3">
+    /* one rhythm for a section (Margaret, 2026-12-10: the spacing between the label, the heading and the text under it
+       looked off): the label sits 6px over its heading, as part of it; the body starts 16px under the heading; a visual
+       stands 32px clear of the words; its caption 12px under it. Before, the label floated 12px off the heading and
+       the body 24px under it, so the label read as belonging to neither. */
+    <header className="flex flex-col gap-[6px] pb-0 [&+p]:!mt-4 [&+div]:!mt-4">
       {kicker && <p className="study-kicker">{kicker}</p>}
       <SectionLabel>{block.title}</SectionLabel>
     </header>

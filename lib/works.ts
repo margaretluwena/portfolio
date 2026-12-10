@@ -71,15 +71,22 @@ export type Block =
   | { type: "stats"; items: { value: string; label: string; href?: string }[] }
   | { type: "wip"; email: string };
 
+/* a note on one picture of a gallery row: `item` is which picture (0-based),
+   `at` the point it is about in % of that picture (of the screen, inside a
+   phone mockup). It shows as a numbered pin whose card opens on hover. */
+export type StudyNote = { item: number; title: string; body: string; at: [number, number] };
+
 /* a section's visual: recorded product footage, one of the coded animations,
    a plain image, or a slot still to be filled */
 export type Visual =
   | { kind: "video"; src: string; poster: string; caption: string; aspect?: string }
   | { kind: "animation"; name: "integration-snippet" | "before-after" | "research-funnel" | "report-vs-live" | "mark-phone"; caption: string }
-  | { kind: "image"; media: Media; caption?: string }
+  /* `notes`: numbered notes on the picture, opening beside their number inside it (components/works/Notes.tsx) */
+  | { kind: "image"; media: Media; caption?: string; notes?: StudyNote[] }
   /* a row of images side by side, tops aligned, one caption for the row */
   /* `cutout`: the images are transparent cut-outs, drawn bare (no rounded corners or shadow) and bottom-aligned */
-  | { kind: "gallery"; media?: Media[]; groups?: { label: string; media: Media[]; muted?: boolean }[]; caption?: string; cutout?: boolean }
+  /* `notes`: numbered notes on the pictures of a staged row (components/works/Notes.tsx) */
+  | { kind: "gallery"; media?: Media[]; groups?: { label: string; media: Media[]; muted?: boolean }[]; caption?: string; cutout?: boolean; notes?: StudyNote[] }
   | { kind: "slot"; note: string };
 
 export type Credit = { label: string; value: string };
@@ -173,7 +180,7 @@ export const works: Work[] = [
       { label: "Role", value: "Product designer, TroyLabs BUILD" }, // one of the first (the doc, 2026-11-02)
       { label: "Timeline", value: "Fall 2025, eight weeks" },
       { label: "Team", value: "Eason Tang, Charlotte Chang, Rehaan Anjaria, Peter Kreuter, Eric Park, Carter Davis" }, // Margaret, 2026-11-02
-      { label: "Disciplines", value: "Product Design, UI/UX, Brand, Merchandise, Packaging, Pitch Deck" },
+      { label: "Disciplines", value: "Product Design, Brand, Packaging, Pitch Deck" }, // Merchandise removed, and UI/UX as the same thing as Product Design (Margaret, 2026-12-10)
     ],
     /* poster stand-in until the real export lands */
     cover: { src: "/images/covers/mark-device.png", alt: "Mark device" },
@@ -205,15 +212,17 @@ export const works: Work[] = [
     ],
     blocks: [
       /* every section heading is a sentence that tells the story (feedback, 2026-11-04); the full process stays on the page (Margaret, 2026-11-05: the one-highlight cut was reversed for now) */
+      /* 2026-12-10, after Shub Gaur's review (docs/feedback-shub-2026-12-08.md): the same sections in the same order, about half the words, one or two sentences of context each,
+         and the reasons for the small decisions as pop-up notes on the screens (`notes` on a gallery; components/works/Notes.tsx). Approved by Margaret the same day.
+         The note copy is PLACEHOLDER read off the screens, for her to rewrite, except where it reuses her own sentence. The record is docs/content/mark-v2-draft.md. */
       {
         type: "essay",
         title: "Mark is a bookmark and an app that save the lines you underline",
         rail: "Setup",
         body: [
-          "Eason Tang built it through TroyLabs' BUILD program, and I joined as one of the first product designers for eight weeks in fall 2025. I explored how the app should hold notes and books, then designed the share cards that carry a line from the page to someone's feed.",
-          "The screen that mattered most was the one that leaves the app. A line only brings in new readers if someone is proud to post it.",
-          /* the raise and the TIME listing are Mark's own announcements on x.com/thinkwithmark (links from Margaret, 2026-11-02) */
-          "Mark is at [thinkwithmark.com](https://www.thinkwithmark.com), and [TIME named it one of the Best Inventions of 2026](https://x.com/thinkwithmark/status/2110796538045931919).",
+          "Eason Tang built it through TroyLabs' BUILD program, and I joined as one of its first product designers to design the library and the share cards.",
+          /* why she took it, in her words (2026-12-10). The raise and the TIME listing are left to the stats strip below, the eight weeks to the credits. */
+          "What pulled me in was the founders' design-first mindset, because I believe design is a moat, and I loved the branding. I also love reading.",
         ],
         /* the shipped screens in one phone beside the words (scripts/capture/mark/phone.html, 2026-11-02) */
         /* 2026-11-14: no visual here now; the one phone that swipes through every screen is the Shipped section's visual, directly below (it was beside this text, and Shipped had a recording of several phones sliding past) */
@@ -229,7 +238,7 @@ export const works: Work[] = [
       /* the finished UI comes second, before the problem and the process (Michelle Liu, 2026-11-14: lead with finished work) */
       {
         type: "essay",
-        title: "I designed the app's library and its share cards",
+        title: "I shipped three things: the library, the note screen and the share cards",
         rail: "Shipped",
         items: [
           { num: "01", title: "Library", body: "Every line, findable by book, category or note." },
@@ -242,11 +251,12 @@ export const works: Work[] = [
       },
       {
         type: "essay",
-        title: "Readers needed a reason to come back to their saved lines and to share them",
+        title: "The bookmark saves the line, so the app had to give readers a reason to come back to it",
         rail: "Problem",
         body: [
           /* the problem comes first, in one sentence (Chris, 2026-11-14: "it takes 2 sentences to get to the problem"); wording approved by Margaret the same day */
-          "The bookmark already handled saving, and Eason wanted what came after to feel as shareable as Spotify Wrapped.",
+          "Eason wanted what came after saving to feel as shareable as Spotify Wrapped. My challenge was to design an app that complements the physical act of reading: useful first, with enough taste to stand out.",
+          "To get there I found I had to let go of my own assumptions about reading and note-taking.",
         ],
         /* her screenshot of the Figma reference board (2026-11-02): camera rolls of underlined pages, library cards, shelves */
         visual: { kind: "image", media: { src: "/images/mark/reference-board.webp", alt: "The reference board: photos of underlined pages and book dedications saved to camera rolls, library cards, and shelves" }, caption: "How people kept lines before Mark: a camera roll of underlined pages." },
@@ -262,29 +272,37 @@ export const works: Work[] = [
       {
         type: "essay",
         eyebrow: "The library · Exploration 1",
-        title: "I first organised the library as a bookshelf, but it was slower to use",
+        title: "I first organised the library as a bookshelf, and it was slower to use",
         rail: "Library",
         body: [
-          "Mark holds books, the lines you highlight in them, and the notes you write beside those lines. Books sat on shelves the way they do at home. It was more stylised than anything else in the app, and Eason didn't like it.",
+          "Mark holds books, the lines you highlight in them and the notes you write beside those lines, so I set the books on shelves the way they sit at home.",
         ],
         /* her export of the bookshelf iteration ("NOTES (Books/Genre)", supplied 2026-11-14): folders as shelves, covers standing on a frosted ledge */
-        visual: { kind: "gallery", media: [{ src: "/images/mark/library-bookshelf.png", alt: "The bookshelf version of the library: Business, Design and Life folders, each a shelf of book covers standing on a frosted ledge" }], caption: "The bookshelf version: each folder is a shelf of covers." },
+        visual: { kind: "gallery", media: [{ src: "/images/mark/library-bookshelf.png", alt: "The bookshelf version of the library: Business, Design and Life folders, each a shelf of book covers standing on a frosted ledge" }], caption: "The bookshelf version: each folder is a shelf of covers.", notes: [
+          { item: 0, title: "Shelves, like at home", body: "Every folder is a shelf of covers. It was the most stylised screen in the app, and the slowest way to reach a line.", at: [50, 40] },
+        ] },
       },
       {
         type: "essay",
         eyebrow: "The library · Exploration 2",
-        title: "Next I tried a grid of cards that put the book first",
+        title: "Next I tried card grids that put the book first",
         rail: null,
-        body: ["Most of the iterating happened there."],
+        body: ["This is where I did most of the iterating, one structure at a time."],
         /* three of the V3.2 library structures: a Recent card over a category grid, a category as a list, a bare grid */
         visual: {
           kind: "gallery",
           media: [
             { src: "/images/mark/explore-library-recent.png", alt: "An early Notes screen: the latest line, then a grid of categories" },
             { src: "/images/mark/explore-library-category.png", alt: "An early structure: one category opened as a list of lines" },
-            { src: "/images/mark/explore-library-grid.png", alt: "An early structure: categories as a bare grid of cards" },
+            /* the same screen with its four empty squares filled by the two covers repeated (Margaret, 2026-12-10); the original, two covers over four blanks, is kept at explore-library-grid.png */
+            { src: "/images/mark/explore-library-grid-filled.png", alt: "An early structure: categories as a grid of cover cards" },
           ],
           caption: "Three of the card structures I tried.",
+          notes: [
+            { item: 0, title: "The latest line first", body: "I opened on the newest line, so the thing you just marked is the first thing you see.", at: [50, 25] },
+            { item: 1, title: "A category as a list", body: "Opened, a category became a plain list of lines, which read well but pushed the books out of sight.", at: [30, 48] },
+            { item: 2, title: "Covers carry the screen", body: "Here the covers do all the work with no list beside them, which is the structure I kept and refined.", at: [50, 44] },
+          ],
         },
       },
       {
@@ -294,9 +312,7 @@ export const works: Work[] = [
         rail: null,
         body: [
           "Any line can be found by book, by category or by the note written beside it, and every line stays with its note so you remember why it mattered.",
-          "What I learned: I couldn't find the right structure on paper. It only became obvious once I put it into action and started designing and building.",
         ],
-        visualAfter: 0,
         visual: {
           kind: "gallery",
           media: [
@@ -304,6 +320,12 @@ export const works: Work[] = [
             { src: "/images/mark/library-books.png", alt: "The library that shipped: the Books tab, every line filed under its book" },
           ],
           caption: "The Categories and Books tabs as they shipped.",
+          notes: [
+            { item: 0, title: "Categories get covers", body: "I gave every category a cover, so you recognise it at a glance, the way you spot a book on a shelf.", at: [25, 30] },
+            { item: 0, title: "Two columns", body: "Two across keeps every cover large enough to recognise, and the cut-off row shows there is more to scroll.", at: [50, 51.2] },
+            { item: 1, title: "One format for both tabs", body: "Books use the same grid as categories to reduce cognitive load: you learn one layout and use it everywhere.", at: [74, 32] },
+            { item: 1, title: "Note counts up front", body: "The count under each cover shows where your notes are before you open anything.", at: [58, 81.6] },
+          ],
         },
       },
       {
@@ -312,23 +334,27 @@ export const works: Work[] = [
         title: "For sharing, I started by sketching what a shared line could look like",
         rail: "Share cards",
         body: [
-          "A quote means very little to someone who hasn't read the book. The sketches covered stats to scroll through and pick from, a library card with a tassel, and a quote card you could edit before posting.",
+          "A quote means very little to someone who hasn't read the book, so I sketched ways to give it more: stats to pick from, a library card with a tassel, and a quote card you can edit before posting.",
         ],
         visual: { kind: "image", media: { src: "/images/mark/share-sketches.png", alt: "Hand-drawn share explorations: stat cards to scroll through, a library card with a tassel, a share quote with tap to edit" }, caption: "The share sketches: stats to pick from, a library card, and the quote card that became the three styles." },
       },
       {
         type: "essay",
         eyebrow: "The share cards · Exploration 2",
-        title: "My first share cards were plain, and they were forgettable",
+        title: "My first share cards were too plain to post",
         rail: null,
-        body: ["The first passes put the quote on plain paper, then on the book's cover."],
+        body: ["I set the quote on plain paper, then on a gradient carrying Mark's branding."], // a branded gradient, not the book's cover (Margaret, 2026-12-10)
         visual: {
           kind: "gallery",
           media: [
             { src: "/images/mark/share-early.png", alt: "The first share card: the quote set on plain paper" },
-            { src: "/images/mark/share-second.png", alt: "An earlier share card: the quote over the book's cover, in orange" },
+            { src: "/images/mark/share-second.png", alt: "An earlier share card: the quote on an orange gradient with Mark's logo" },
           ],
-          caption: "The quote on plain paper, then over the book's cover.",
+          caption: "The quote on plain paper, then on a branded gradient.",
+          notes: [
+            { item: 0, title: "Just the quote", body: "Clean, and easy to scroll past: a quote on plain paper gives nobody a reason to post it.", at: [50, 30] },
+            { item: 1, title: "A gradient and the logo", body: "A warm gradient with Mark's branding gave the card colour, but it still read as a screenshot and not as something made to send.", at: [50, 40] },
+          ],
         },
       },
       {
@@ -337,10 +363,8 @@ export const works: Work[] = [
         title: "The final share cards come in three bold styles: a letter, a postcard and a sticky note",
         rail: null,
         body: [
-          "They're Wrapped-style, one for each way you'd write a thought down. I had fun with this.",
-          "What I learned: Restraint isn't always good taste; a card has to be worth being seen with, so personality beat polish.",
+          "Each one copies a way you would write a thought down by hand, so sharing a line feels like sending it. A card has to be worth being seen with, so personality beat polish.",
         ],
-        visualAfter: 0,
         visual: {
           kind: "gallery",
           /* the cut-out exports (no white box behind them) at one height, so the sticky notes' bottom edge sits level with the envelope's and the postcard's (Margaret, 2026-11-14) */
@@ -352,6 +376,12 @@ export const works: Work[] = [
             { src: "/images/mark/flip/style-sticky-tight.png", alt: "Share style three: a yellow sticky note, the quote circled in blue" },
           ],
           caption: "The three that shipped: a letter, a postcard, a sticky note.",
+          /* these three are meant to be whimsical: they mimic writing, posting and marking a page by hand (Margaret, 2026-12-10) */
+          notes: [
+            { item: 0, title: "Signed, sealed, shared", body: "A line you love deserves an envelope. The quote sits on real paper with your signature, so sharing it feels like posting a letter.", at: [50, 30] },
+            { item: 1, title: "Wish you were reading", body: "A stamp, a postmark and lines for an address, so the quote arrives like a postcard sent from inside the book.", at: [72, 62] },
+            { item: 2, title: "Circled in pen", body: "A wobbly blue pen around the line, the way you would mark the page if nobody had told you not to write in books.", at: [50, 20] },
+          ],
         },
       },
       {
@@ -360,17 +390,17 @@ export const works: Work[] = [
         items: [
           {
             name: "Packaging",
-            line: "Twenty rough concepts down to three, with yellow chosen last because it carried so much of the identity.",
+            line: "I drew twenty concepts, cut them to three, and added yellow last.",
             media: { src: "/images/mark/packaging-unitbox-1.jpg", alt: "Mark packaging, the last round: six sleeves with yellow on" },
           },
           {
             name: "Merch",
-            line: "Stickers, shirts and totes built on the make your mark lines from the cards.",
+            line: "I designed the stickers, shirts and totes.",
             media: { src: "/images/mark/merch-stickers.jpg", alt: "Mark sticker sheet: the lockup, the blocks, and the make your mark lines" },
           },
           {
             name: "Pitch deck",
-            line: "I turned Mark's idea into the three-minute deck for the LAUNCH summit.",
+            line: "I built the three-minute deck for the LAUNCH summit.",
             media: { src: "/videos/mark-pitch.mp4", alt: "Mark pitch deck, as presented at LAUNCH", video: true, poster: "/images/mark/pitch-poster.jpg" },
           },
         ],
@@ -381,8 +411,8 @@ export const works: Work[] = [
         title: "I learned that my own reading habits are not every reader's",
         rail: "What I learned",
         body: [
-          "Putting it in front of people would have let me iterate much faster and reach a final product much sooner.",
-          "Next time: I'd spend much more time testing these screens in front of real readers.",
+          "The right structure only showed itself once I was designing and building, and readers would have shown it to me sooner.",
+          "Next time: I will put the screens in front of readers before I add any flourish.",
         ],
       },
     ],

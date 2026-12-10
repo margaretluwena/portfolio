@@ -49,7 +49,7 @@ export default function PhoneFlip() {
       ref={ref}
       role="img"
       aria-label="The Mark app in a phone: home, the library by category and by book, a note, and the three share cards"
-      className="study-stage flex w-full flex-col items-center gap-7 rounded-[6px] px-4 py-12 md:py-16"
+      className="study-stage flex w-full flex-col items-center gap-5 rounded-[6px] px-4 py-8 md:py-8" /* a shorter wall around the same phone (Margaret, 2026-12-10: the background was too tall) */
     >
       {/* the shared phone mockup (components/works/PhoneFrame.tsx); the width is capped, since 62% of the full column would be a 470px phone */}
       <PhoneFrame className="w-[min(62%,240px)]">
