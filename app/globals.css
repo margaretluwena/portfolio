@@ -125,7 +125,7 @@ body {
 .study-label   { font-size: var(--type-small); line-height: 1.3; font-weight: 400; color: hsl(var(--ink) / 0.5); }
 
 /* a study's images open large on click (Lightbox) and cannot be dragged off the page (Michelle Liu, 2026-11-14) */
-.study-zoom section img { cursor: zoom-in; -webkit-user-drag: none; user-select: none; }
+.study-zoom section img { -webkit-user-drag: none; user-select: none; } /* no zoom-in cursor: pictures no longer open on a press (2026-12-10) */
 .study-zoom section a img, .study-zoom section button img, .study-zoom [data-no-zoom] img { cursor: inherit; }
 
 /* the panel behind every case-study visual: Margaret's photo of light on a
@@ -208,3 +208,38 @@ body {
     overscroll-behavior: contain;
   }
 }
+
+/* TRAECO'S BACKDROP (2026-12-10, Margaret: the screens floated on white and the page was "super bla"; "add some color", less elaborate than Mark's wall).
+   A soft wash of the study's colour behind every wide screenshot, recording and slider. Only studies with `backdrop` get it. */
+.study-shot-on { /* the pale wash stays behind the drawn calls graphic, whose lines are in the study's colour */
+  padding: clamp(12px, 3.2vw, 36px);
+  border-radius: 8px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--study-blue) 20%, #fff) 0%, color-mix(in srgb, var(--study-blue) 7%, #fff) 55%, color-mix(in srgb, var(--study-blue) 14%, #fff) 100%);
+}
+/* VIBRANT (Margaret, 2026-12-11: unsure about "the pastel-ish green", wants "some sort of visual interest in it, but not too much. Maybe something like a
+   subtle gradient, and don't be afraid to have the green be vibrant"). The study's green at full strength, easing to a lighter, slightly yellower green at
+   the far corner, with one soft highlight; no pattern. The dot grid over the first wash was removed on 2026-12-10. */
+.study-backdrop .study-shot { /* SOFTER (Margaret, 2026-12-11, a few hours on: "a bit too vibrant ... more subtle and have a bit more variation in the gradient", with "a really
+     subtle dither or pattern"). A mid green instead of the full one, three soft patches of lighter, yellower and deeper green so it is not one even sweep, and a
+     fine grain at a few percent over the top. */
+  padding: clamp(12px, 3.2vw, 36px);
+  border-radius: 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E"),
+    radial-gradient(55% 80% at 100% 0%, color-mix(in srgb, var(--study-blue) 22%, #f3ffd9) 0%, transparent 70%),
+    radial-gradient(60% 90% at 0% 100%, color-mix(in srgb, var(--study-blue) 30%, #fff) 0%, transparent 70%),
+    radial-gradient(70% 100% at 8% 0%, color-mix(in srgb, var(--study-blue) 68%, #0b6b55) 0%, transparent 65%),
+    radial-gradient(60% 90% at 92% 105%, color-mix(in srgb, var(--study-blue) 62%, #fff) 0%, transparent 70%),
+    color-mix(in srgb, var(--study-blue) 46%, #fff);
+}
+/* the setup animation is two panels with a gap: the shadow goes on each panel, not on the pair, which had left the gap looking like a pale square (2026-12-11) */
+.study-backdrop .study-shot.study-shot-split > * { box-shadow: none; }
+.study-backdrop .study-shot.study-shot-split > * > * { box-shadow: 0 1px 2px rgba(0,0,0,0.10), 0 18px 40px rgba(8,40,26,0.18); border-radius: 6px; }
+/* two labelled thoughts in a row sit as one table */
+.study-row + .study-row { margin-top: 12px !important; }
+.study-backdrop .study-shot img, .study-backdrop .study-shot video { border-radius: 6px; }
+/* a recording or the slider is a plain rectangle, so its shadow is a box; a screenshot's shadow follows the picture's own rounded corners instead, because a box shadow
+   behind a picture with rounder corners left a pale wedge at each corner that read as a white border (Margaret, 2026-12-11) */
+.study-backdrop .study-shot.study-shot-box > * { box-shadow: 0 1px 2px rgba(0,0,0,0.10), 0 18px 40px rgba(8,40,26,0.18); border-radius: 6px; }
+.study-backdrop .study-shot:not(.study-shot-box):not(.study-shot-split):not(.grid) img { filter: drop-shadow(0 1px 1px rgba(0,0,0,0.12)) drop-shadow(0 16px 22px rgba(8,40,26,0.22)); }
+.study-backdrop .study-shot.grid > * { box-shadow: 0 1px 2px rgba(0,0,0,0.10), 0 12px 28px rgba(8,40,26,0.16); }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getWork } from "@/lib/works";
+import { studyFor } from "@/lib/works-v2-drafts";
 import CaseStudyContent from "@/components/works/CaseStudyContent";
 
 /*
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const work = getWork(slug);
+  /* the four reworked studies are built in lib/works-v2-drafts.ts, over their base in lib/works.ts (2026-12-11) */
+  const work = studyFor(slug) ?? getWork(slug);
 
   /* comingSoon studies aren't reachable: redirect home instead of 404 so
      old-site links and muscle memory stay alive (slug parity is deliberate) */

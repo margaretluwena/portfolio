@@ -643,6 +643,10 @@
     1440,
     900
   ],
+  "/images/traeco/recommendation-april.png": [
+    1664,
+    610
+  ],
   "/images/traeco/recommendations.png": [
     1440,
     1943
@@ -662,5 +666,29 @@
   "/images/traeco/website.png": [
     2940,
     1486
+  ],
+  "/images/traeco/recommendation-open-hd.png": [
+    3328,
+    1041
+  ],
+  "/images/traeco/evals-criteria-hd.png": [
+    2448,
+    1650
+  ],
+  "/images/traeco/agent-detail-may-hd.png": [
+    2448,
+    1650
+  ],
+  "/images/mark/library-categories-hd.png": [
+    1206,
+    2622
+  ],
+  "/images/atlix/gssc-top-finalist.jpg": [
+    2000,
+    1500
+  ],
+  "/images/atlix/gssc-top-finalist-wide.jpg": [
+    2000,
+    820
   ]
 }

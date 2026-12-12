@@ -8,7 +8,6 @@ import { Blocks, SectionRail, NextWork, isNeed, HIDE_NEEDS, railEntries } from "
 import { CoverArt } from "@/components/works/WorkList";
 import AsciiScrollbar from "@/components/works/AsciiScrollbar";
 import { useEffect, useRef } from "react";
-import Lightbox from "@/components/works/Lightbox";
 
 /*
   The case-study body - Margaret's 2026-10-08 template (general for every
@@ -72,7 +71,7 @@ export default function CaseStudyContent({ work, variant }: { work: Work; varian
          page - 56.4vw of a 375px screen was a 212px reading column, which
          read as confined (Margaret, 2026-10-21) */
       /* md+ (Michelle Liu, 2026-11-14, full review): the column no longer centres itself. The rail's labels start at --inset, where the nav's text starts, and the column runs to --align-r, where the nav's text ends. It starts at 28vw: at 20vw it read as too big and too close to the rail (Margaret, same day). */
-      className="study-zoom mx-auto w-[calc(100%-2*var(--inset))] max-w-[760px] lg:mx-0 lg:ml-[max(28vw,calc(var(--inset)+200px))] lg:mr-[calc(100vw-var(--align-r))] lg:w-auto" /* below lg (phones AND tablets) there is no side rail: the column is centred between the page insets, so a 768px tablet is not left with a 390px column beside a 280px rail. 760px: text and visuals share one width and one left edge, like the reference (2026-11-14); click a visual to see it large */
+      className={`${work.backdrop ? "study-backdrop " : ""}study-zoom mx-auto w-[calc(100%-2*var(--inset))] max-w-[760px] lg:mx-0 lg:ml-[max(28vw,calc(var(--inset)+200px))] lg:mr-[calc(100vw-var(--align-r))] lg:w-auto`} /* below lg (phones AND tablets) there is no side rail: the column is centred between the page insets, so a 768px tablet is not left with a 390px column beside a 280px rail. 760px: text and visuals share one width and one left edge, like the reference (2026-11-14); click a visual to see it large */
       ref={column}
       style={work.accent ? ({ "--study-blue": work.accent } as React.CSSProperties) : undefined}
     >
@@ -150,7 +149,7 @@ export default function CaseStudyContent({ work, variant }: { work: Work; varian
         <SectionRail work={work} onReturn={isOverlay ? () => router.back() : undefined} />
         <Blocks work={work} />
         <NextWork slug={work.slug} />
-        <Lightbox scope={column} />
+        {/* pressing a picture no longer opens it large (Margaret, 2026-12-10: it got in the way of the notes on the pictures). components/works/Lightbox.tsx is kept, unmounted. */}
       </section>
     </div>
   );

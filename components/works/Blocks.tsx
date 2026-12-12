@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import type { Block, Media, Visual, Work } from "@/lib/works";
+import type { Detail, Block, Media, Visual, Work } from "@/lib/works";
 import StudyVideo from "@/components/works/StudyVideo";
 import NoteStage from "@/components/works/Notes";
 import IntegrationSnippet from "@/components/works/motion/IntegrationSnippet";
 import BeforeAfterSlider from "@/components/works/motion/BeforeAfterSlider";
 import ResearchFunnel from "@/components/works/motion/ResearchFunnel";
+import BudgetBurn from "@/components/works/motion/BudgetBurn";
+import ResearchList from "@/components/works/motion/ResearchList";
 import ReportVsLive from "@/components/works/motion/ReportVsLive";
 import PhoneFlip from "@/components/works/motion/PhoneFlip";
 import PhoneFrame from "@/components/works/PhoneFrame";
@@ -47,11 +49,16 @@ export function visibleBlocks(work: Work): Block[] {
   return work.blocks;
 }
 
-export function railEntries(work: Work): { id: string; name: string }[] {
+export function railEntries(work: Work): { id: string; name: string; child?: boolean; parent?: boolean }[] {
   return visibleBlocks(work)
     .map((b, i) => ({ b, i }))
     .filter(({ b }) => (RAIL_TYPES as readonly string[]).includes(b.type) && !(b.type === "essay" && b.rail === null))
-    .map(({ b, i }) => ({ id: `block-${i}-${b.type}`, name: b.type === "essay" ? b.rail ?? b.title : RAIL_NAMES[b.type] }));
+    .flatMap(({ b, i }) => {
+      const id = `block-${i}-${b.type}`;
+      if (b.type !== "essay") return [{ id, name: RAIL_NAMES[b.type] }];
+      const own = { id, name: b.rail ?? b.title, child: b.railChild };
+      return b.railGroup ? [{ id, name: b.railGroup, parent: true }, own] : [own];
+    });
 }
 
 /* ---------- NEED placeholders ----------
@@ -367,16 +374,16 @@ function VisualView({ visual }: { visual: Visual }) {
     return (
       <figure className="space-y-3">
         {/* recordings stand on their own again; the wall behind them was tried and taken back the same day (Margaret, 2026-11-14: "dont do the backgrounds as of yet"). Only phone mockups and cut-outs sit on the stage. */}
-        <StudyVideo src={visual.src} poster={visual.poster} aspect={visual.aspect ?? "1128 / 623"} label={visual.caption || "Recorded product footage"} />
+        <div className="study-shot study-shot-box"><StudyVideo src={visual.src} poster={visual.poster} aspect={visual.aspect ?? "1128 / 623"} label={visual.caption || "Recorded product footage"} /></div>
         {caption && <figcaption>{caption}</figcaption>}
       </figure>
     );
   }
   if (visual.kind === "animation") {
-    const Comp = visual.name === "mark-phone" ? PhoneFlip : visual.name === "integration-snippet" ? IntegrationSnippet : visual.name === "before-after" ? BeforeAfterSlider : visual.name === "report-vs-live" ? ReportVsLive : ResearchFunnel;
+    const Comp = visual.name === "mark-phone" ? PhoneFlip : visual.name === "integration-snippet" ? IntegrationSnippet : visual.name === "before-after" ? BeforeAfterSlider : visual.name === "report-vs-live" ? ReportVsLive : visual.name === "research-list" ? ResearchList : visual.name === "budget-burn" ? BudgetBurn : ResearchFunnel;
     return (
       <figure className="space-y-3">
-        <Comp />
+        {visual.name === "before-after" ? <div className="study-shot study-shot-box"><Comp /></div> : visual.name === "integration-snippet" ? <div className="study-shot study-shot-split"><Comp /></div> : <Comp />}
         {caption && <figcaption>{caption}</figcaption>}
       </figure>
     );
@@ -399,7 +406,7 @@ function VisualView({ visual }: { visual: Visual }) {
     /* a screenshot goes in the phone mockup, so its share of the row is the mockup's shape; a cut-out keeps its own */
     const ratio = (m: Media) => { if (!cutout) return 430 / 902; const [w, h] = SIZES[m.src] ?? [1200, 1600]; return w / h; };
     const rowMax = (media: Media[]) => TALL_H * media.reduce((n, m) => n + ratio(m), 0) + TALL_GAP * (media.length - 1);
-    const row = (media: Media[], muted?: boolean, grouped?: boolean) => {
+    const row = (media: Media[], muted?: boolean, grouped?: boolean, bare?: boolean) => {
       const stage = allTall(media);
       /* layer: a staged row with notes hands each picture its numbers and cards (Notes.tsx) */
       const items = (layer?: (i: number) => React.ReactNode) => (
@@ -427,8 +434,11 @@ function VisualView({ visual }: { visual: Visual }) {
               whileHover={{ filter: "grayscale(0)", opacity: 1, transition: { duration: 0.35, delay: 0 } }}
               viewport={{ once: true, amount: 0.6 }}
               transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.5 + i * 0.25, ease: [0.22, 1, 0.36, 1] }}
+              /* a greyed phone screen takes the same share of the row and the same mockup as one that is not greyed (it had neither, so a greyed run of phone screens drew an empty stage; found 2026-12-10) */
+              className={stage ? "relative w-full" : undefined}
+              style={stage ? { flex: `${Math.round(ratio(m) * 1000)} 1 0%` } : undefined}
             >
-              {img}
+              {stage && !cutout ? <PhoneFrame className="w-full">{img}</PhoneFrame> : img}
             </motion.div>
           ) : (
             <div key={m.src} data-note-wide={!stage && layer ? "" : undefined} className={stage ? "relative w-full" : layer ? "relative" : undefined} style={stage ? { flex: `${Math.round(ratio(m) * 1000)} 1 0%` } /* x1000: grow factors that sum to less than 1 only hand out part of the row, which left a lone screen at under half its size */ : undefined}>{stage && !cutout ? <PhoneFrame className="w-full">{img}</PhoneFrame> : img}{layer?.(i)}</div>
@@ -436,6 +446,8 @@ function VisualView({ visual }: { visual: Visual }) {
         })}
         </>
       );
+      /* bare: only the phones, for a caller that draws one stage behind several runs */
+      if (stage && bare) return <div className={`flex gap-3 md:gap-8 ${cutout ? "items-end" : "items-start"}`}>{items()}</div>;
       return stage ? (
         /* phone screens are tall and narrow: set from the left they left most of the column empty beside them (Margaret, 2026-11-14). They sit centred on a stage as wide as the column, in the same paper tone as the phone animation, with room around them. */
         visual.notes?.length && !muted && !grouped ? (
@@ -457,7 +469,7 @@ function VisualView({ visual }: { visual: Visual }) {
         /* wide screenshots side by side: with notes, each picture carries its numbers and the cards open inside it */
         visual.notes?.length && !muted && !grouped ? (
           <NoteStage notes={visual.notes}>
-            {(layer) => <div className="grid grid-flow-col auto-cols-fr items-start gap-3 md:gap-4">{items((i) => layer(i, { frame: false, count: media.length, wide: true }))}</div>}
+            {(layer) => <div className="study-shot grid grid-flow-col auto-cols-fr items-start gap-3 md:gap-4">{items((i) => layer(i, { frame: false, count: media.length, wide: true }))}</div>}
           </NoteStage>
         ) : (
         <div className="grid grid-flow-col auto-cols-fr items-start gap-3 md:gap-4">{items()}</div>
@@ -466,7 +478,21 @@ function VisualView({ visual }: { visual: Visual }) {
     };
     return (
       <figure className="space-y-3">
-        {visual.groups ? (
+        {visual.groups && visual.groups.every((g) => allTall(g.media)) ? (
+          /* runs of phone screens share ONE stage, each run under its label with a hairline between runs. Each run used to get its own stage, so a run of two and a
+             run of one drew two backgrounds of different sizes (Margaret, 2026-12-10). */
+          <div className="study-stage rounded-[6px] px-4 py-8 md:px-10 md:py-12">
+            <div className="mx-auto flex items-stretch" style={{ maxWidth: rowMax(visual.groups.flatMap((g) => g.media)) + 80 * (visual.groups.length - 1) }}>
+              {visual.groups.map((g, gi) => (
+                <div key={g.label || gi} className={`min-w-0 space-y-4 ${gi ? "ml-4 border-l border-ink/15 pl-4 md:ml-10 md:pl-10" : ""}`} style={{ flex: `${Math.round(g.media.reduce((n, m) => n + ratio(m), 0) * 1000)} 1 0%` }}>
+                  {g.label && <div className={`text-label uppercase ${g.muted ? "text-ink/45" : "text-[var(--study-blue)]"}`}>{g.label}</div>}
+                  {row(g.media, g.muted, true, true)}
+                  {g.reason && <p className={`study-small ${g.muted ? "text-ink/55" : "text-ink"}`}>{g.reason}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : visual.groups ? (
           <div className="grid gap-6 md:gap-8" style={{ gridTemplateColumns: visual.groups.map((g) => `${g.media.length}fr`).join(" ") }}>
             {visual.groups.map((g, gi) => (
               <div key={g.label || gi} className="space-y-3">
@@ -479,30 +505,60 @@ function VisualView({ visual }: { visual: Visual }) {
           row(visual.media ?? [])
         )}
         <figcaption>{caption}</figcaption>
+        {visual.details && <Details details={visual.details} />}
       </figure>
     );
   }
+  if (visual.zoomOnly && visual.details) return <div className="[&>div]:pt-0"><Details details={visual.details} /></div>;
   /* one picture with notes: the numbers sit on it and each note opens beside its number, inside the picture */
   if (visual.notes?.length) {
     return (
       <figure className="space-y-3">
         <NoteStage notes={visual.notes}>
           {(layer) => (
-            <div className="relative" data-note-wide="">
+            <div className={visual.plain ? undefined : "study-shot"}><div className={`relative ${visual.small ? "mx-auto max-w-[520px]" : ""}`} data-note-wide="">
               <MediaView media={visual.media} />
               {layer(0, { frame: false, count: 1, wide: true })}
-            </div>
+            </div></div>
           )}
         </NoteStage>
         <figcaption>{caption}</figcaption>
+        {visual.details && <Details details={visual.details} />}
       </figure>
     );
   }
   return (
     <figure className="space-y-3">
-      <MediaView media={visual.media} />
+      <div className={`${visual.plain ? "" : "study-shot"} ${visual.small ? "max-w-[520px]" : ""}`}><MediaView media={visual.media} /></div>
       <figcaption>{caption}</figcaption>
+      {visual.details && <Details details={visual.details} />}
     </figure>
+  );
+}
+
+/* zoom-ins under a picture: one part of the screen enlarged, the reason beside it (lib/works.ts, Detail). A wide strip sits above its words; anything else sits beside them. */
+function Details({ details }: { details: Detail[] }) {
+  return (
+    <div className="space-y-6 pt-5">{/* was 32px apart and 24px under the caption, which read as a new section starting (Margaret, 2026-12-10) */}
+      {details.map((d) => {
+        const [W, H] = SIZES[d.src] ?? [1600, 1000];
+        const [x, y, w, h] = d.crop;
+        const aspect = (W * w) / (H * h);
+        const strip = aspect > 2.6;
+        return (
+          <div key={d.title} className={strip ? "space-y-4" : "grid items-center gap-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:gap-10"}>
+            <div className="relative overflow-hidden rounded-[6px]" style={{ aspectRatio: `${aspect}` }}>{/* no border: on a dark crop the hairline read as a white outline (Margaret, 2026-12-11) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={d.src} alt={d.alt} loading="lazy" className="absolute max-w-none" style={{ width: `${10000 / w}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` }} />
+            </div>
+            <div className="space-y-1">
+              <h3 className="study-body font-medium text-ink">{d.title}</h3>
+              <p className="study-body text-ink/70"><Marked text={d.body} /></p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -510,7 +566,7 @@ function VisualView({ visual }: { visual: Visual }) {
    word as a label), an optional numbered list or titled parts, and a visual */
 /* a paragraph that opens with one of these gets the phrase as a label beside
    it: the decision, and what she learned from it (the doc's two beats, 2026-11-02) */
-const PARA_LABELS = ["Decision:", "What I learned:"] as const;
+const PARA_LABELS = ["Decision:", "What I learned:", "Insight:", "Tradeoff:", "Question:"] as const;
 
 function EssayBlock({ block }: { block: Extract<Block, { type: "essay" }> }) {
   const visual = block.visual && <VisualView visual={block.visual} />;
@@ -549,7 +605,7 @@ function EssayBlock({ block }: { block: Extract<Block, { type: "essay" }> }) {
       {block.body?.map((para, i) => {
         const label = PARA_LABELS.find((l) => para.startsWith(l));
         const text = label ? para.slice(label.length).trim() : para;
-        const after = block.visualAfter === i && visual ? <div className="pt-2 pb-8">{visual}</div> : null;
+        const after = block.visualAfter === i && visual ? <div className="pt-6 pb-2">{visual}</div> : null;
         /* a real box per paragraph (display: contents swallowed the section's
            vertical rhythm, so every gap collapsed; Margaret, 2026-10-29) */
         /* the decision and the lesson are CALLOUT boxes in the study's accent
@@ -564,11 +620,15 @@ function EssayBlock({ block }: { block: Extract<Block, { type: "essay" }> }) {
           );
         }
         return label ? (
-          <div key={i} className="space-y-7">
-{/* the lesson: the same grey label, the sentence in ink behind a hairline. The tinted accent boxes are gone (2026-11-14: fewer colours). */}
-            <div className="border-l border-ink/20 pl-4">
-              <p className="study-label">{label.slice(0, -1)}</p>
-              <p className="study-body mt-1 text-ink"><Marked text={text} /></p>
+          /* ONE LOOK FOR EVERY LABELLED THOUGHT (Margaret, 2026-12-11: "the insight, decision, and tradeoff portion, the design language there isn't really clear",
+             look at Rachel Chen again, and keep it one language with Mark). Until now each kind had its own treatment (a big line, a hairline rule, a dotted
+             rule, a smaller grey size), which read as four unrelated things. Rachel Chen's studies use a single pattern throughout: a small grey label and one
+             line in ink, at one size. So every thought is now the same row: its name in the grey label column, the sentence in ink at the body size, under a
+             hairline, which is also how the Team / Timeline / Scope credits and the numbered lists on every study are drawn. Only a Question differs, in italics. */
+          <div key={i} className="study-row">
+            <div className="grid gap-x-8 gap-y-1 border-t border-hairline pt-3 md:grid-cols-[84px_minmax(0,1fr)]">
+              <p className="study-label md:pt-[3px]">{label.slice(0, -1)}</p>
+              <p className={`study-body text-ink ${label === "Question:" ? "italic" : ""}`}><Marked text={text} /></p>
             </div>
             {after}
           </div>
@@ -696,7 +756,7 @@ function WipBlock({ block }: { block: Extract<Block, { type: "wip" }> }) {
 
 export function Blocks({ work }: { work: Work }) {
   return (
-    <div className="space-y-[120px]"> {/* a new chapter gets clear air; a continuation (below) sits at half that */}
+    <div className="space-y-[96px]"> {/* a new chapter gets clear air; a continuation (below) sits at about half that. Was 120px and 72px, then 176px and 104px for an hour ("too much"): Margaret, 2026-12-10, "a little cramped, more space between sections" */}
       {visibleBlocks(work).map((b, i) => {
         const id = `block-${i}-${b.type}`;
         switch (b.type) {
@@ -714,9 +774,9 @@ export function Blocks({ work }: { work: Work }) {
             return <div key={id} id={id}><AlsoBlock block={b} /></div>;
           case "essay":
             /* a section that continues the one above it (no rail entry of its own) sits closer to it than a new chapter does, so a group reads as a group */
-            return <div key={id} id={id} className={b.rail === null && i > 0 ? "!mt-[72px]" : undefined}><EssayBlock block={b} /></div>;
+            return <div key={id} id={id} className={b.rail === null && i > 0 ? "!mt-[56px]" : undefined}><EssayBlock block={b} /></div>;
           case "stats":
-            return <div key={id} id={id}><StatsBlock block={b} /></div>;
+            return <div key={id} id={id} className="!mt-[56px] [&+div]:!mt-[72px]"><StatsBlock block={b} /></div>; /* the numbers strip belongs to the section above it; with a full gap on both sides it left the widest hole on the page */
           case "artifactGrid":
             return <div key={id} id={id}><ArtifactGridBlock block={b} /></div>;
           case "wip":

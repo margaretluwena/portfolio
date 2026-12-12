@@ -52,6 +52,10 @@ export type Block =
       /* the minimap's short name; null keeps the section out of the minimap
          (the second and third problems sit under the first's "Problems") */
       rail?: string | null;
+      /* the scrollbar's INDENTED list (Margaret, 2026-12-10, picked from four explorations because ten flat names read as cluttered): a section with railChild
+         sits smaller and indented under a parent; railGroup on the first child names that parent, which gets its own line above it and jumps to the same place */
+      railGroup?: string;
+      railChild?: boolean;
       /* a small label over the heading that names the group of sections it opens ("The library") */
       eyebrow?: string;
       body?: string[];
@@ -74,19 +78,27 @@ export type Block =
 /* a note on one picture of a gallery row: `item` is which picture (0-based),
    `at` the point it is about in % of that picture (of the screen, inside a
    phone mockup). It shows as a numbered pin whose card opens on hover. */
-export type StudyNote = { item: number; title: string; body: string; at: [number, number] };
+/* `side: "out"`: on a short, wide picture the card opens outside it (in the margin to its right, or under it when the window is narrow) instead of over the row it explains */
+export type StudyNote = { item: number; title: string; body: string; at: [number, number]; side?: "out";
+  /* a KEY note is also printed under the picture, with its number, so someone skimming reads it without hovering (Margaret, 2026-12-10: recruiters skim) */
+  key?: boolean };
 
 /* a section's visual: recorded product footage, one of the coded animations,
    a plain image, or a slot still to be filled */
+/* a ZOOM-IN under a picture (2026-12-10, after Rikki Mukherjee: "focus in on an element and talk through why it is the particular way it is,
+   without requiring me to dig into the little comment cards"): one part of a screen, enlarged, with the reason beside it, always visible.
+   `crop` is [left, top, width, height] in % of the image. */
+export type Detail = { src: string; alt: string; crop: [number, number, number, number]; title: string; body: string };
+
 export type Visual =
   | { kind: "video"; src: string; poster: string; caption: string; aspect?: string }
-  | { kind: "animation"; name: "integration-snippet" | "before-after" | "research-funnel" | "report-vs-live" | "mark-phone"; caption: string }
+  | { kind: "animation"; name: "integration-snippet" | "before-after" | "research-funnel" | "research-list" | "budget-burn" | "report-vs-live" | "mark-phone"; caption: string }
   /* `notes`: numbered notes on the picture, opening beside their number inside it (components/works/Notes.tsx) */
-  | { kind: "image"; media: Media; caption?: string; notes?: StudyNote[] }
+  | { kind: "image"; media: Media; caption?: string; notes?: StudyNote[]; details?: Detail[]; /* the picture already has a background of its own, so it gets no backdrop behind it */ plain?: boolean; /* a photo, not a screen: shown at about two thirds of the column */ small?: boolean; /* show only the zoom-ins, not the whole picture (it is already on the page) */ zoomOnly?: boolean }
   /* a row of images side by side, tops aligned, one caption for the row */
   /* `cutout`: the images are transparent cut-outs, drawn bare (no rounded corners or shadow) and bottom-aligned */
   /* `notes`: numbered notes on the pictures of a staged row (components/works/Notes.tsx) */
-  | { kind: "gallery"; media?: Media[]; groups?: { label: string; media: Media[]; muted?: boolean }[]; caption?: string; cutout?: boolean; notes?: StudyNote[] }
+  | { kind: "gallery"; media?: Media[]; groups?: { label: string; media: Media[]; muted?: boolean; /* one line under the run: why it was cut or kept */ reason?: string }[]; caption?: string; cutout?: boolean; notes?: StudyNote[]; details?: Detail[] }
   | { kind: "slot"; note: string };
 
 export type Credit = { label: string; value: string };
@@ -155,6 +167,8 @@ export type Work = {
   cardBg?: string;         // card surface - default white (Traeco's frame is #303036)
   cardFade?: string;       // fade-into-text-zone gradient - default transparent -> white 77.9%
   cardText?: "light";      // description tone on dark cards
+  /* a soft wash of the study's colour behind its wide screenshots, so they do not float on white (Traeco, 2026-12-10) */
+  backdrop?: boolean;
   accent?: string;         // case-study label colour (Context / Problem / Solution, credits) - the project's own; default --study-blue
   comingSoon?: boolean;    // home card reveals "Coming soon" on hover
 };
@@ -436,7 +450,7 @@ export const works: Work[] = [
     /* the study opens on the brand hero (moved up from the context block) */
     hero: { src: "/images/traeco/hero.png", alt: "Traeco brand hero" },
     credits: [
-      { label: "Timeline", value: "2026" },
+      { label: "Timeline", value: "Spring 2026, ten weeks" }, // Margaret, 2026-12-10
       { label: "Role", value: "Cofounder and CPO" },
       { label: "Team", value: "Mehek Mandal, Kyna Rochlani, Sania Gupta" }, // roles confirmed by traeco.dev/about (2026-10-09)
       { label: "Scope", value: "Product, design system, web, brand, pitch" },
@@ -858,7 +872,7 @@ export const works: Work[] = [
         items: [
           { value: "3 days", label: "from brief to a deployed site" },
           { value: "23 pages", label: "shipped with a full methodology" },
-          { value: "prosaicintelligence.ai", label: "live", href: "https://prosaicintelligence.ai" },
+          { value: "aisafetyindex.com", label: "live", href: "https://aisafetyindex.com/" }, // the site's address now (Margaret, 2026-12-10); it was prosaicintelligence.ai
         ],
       },
       {
@@ -945,8 +959,8 @@ export const works: Work[] = [
             media: { src: "/images/prosaic/type-colour.png", alt: "The type and colour sheet: Newsreader, Switzer and Geist Mono over the page colours and the sixteen model colours" },
           },
           {
-            name: "prosaicintelligence.ai",
-            href: "https://prosaicintelligence.ai",
+            name: "aisafetyindex.com",
+            href: "https://aisafetyindex.com/",
             line: "The site as it launched. The team took it on from the handoff, so what is live today differs from the build shown here.",
             media: { src: "/images/prosaic/home.jpg", alt: "Prosaic Intelligence home: the serif lockup on a dark card over the dot-screen artwork" },
           },

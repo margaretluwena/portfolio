@@ -106,7 +106,10 @@ type Bound = { onPointerEnter: () => void; onPointerLeave: () => void; onClick: 
    always in the layout (transparent until it settles) with its glyph laid
    over it, so nothing reflows while it loads. */
 function Scramble({ text, p, seed, glyph }: { text: string; p: number; seed: number; glyph: string }) {
-  if (p >= 1) return <>{text}</>;
+  /* the settled line keeps the same letter-by-letter boxes it loaded with. It used to switch to plain text at the end, which let the browser kern and wrap
+     the words afresh, so the card changed size as its text finished loading (Margaret, 2026-12-11: "I don't want to see the square shift and get bigger,
+     even though the note itself is not changing"). */
+  if (p >= 1) return <><span className="sr-only">{text}</span><span aria-hidden>{Array.from(text).map((ch, i) => (ch === " " ? " " : <span key={i}>{ch}</span>))}</span></>;
   const frame = Math.floor(p * 18);
   return (
     <>
@@ -164,6 +167,7 @@ const ZERO: Vec = { x: 0, y: 0 };
 /* one note: the number on its picture and, while it is hovered or pinned, its card.
    Inside a phone mockup the screen is 3.29% of the frame's width in from every side, which is 1.57% of its height. */
 function Annotated({ note, surface, frame, wide, right, stacked, reduce, shown, open, pinned, teach, bind, bounds, off, setOff, push, register }: { note: Note; surface: Surface; frame: boolean; wide: boolean; right: boolean; stacked: boolean; reduce: boolean; shown: boolean; open: boolean; pinned: boolean; teach: boolean; bind: Bound; bounds: RefObject<HTMLDivElement | null>; off: Vec; setOff: (v: Vec, dragging: boolean) => void; push: Vec; register: (el: HTMLDivElement | null) => void }) {
+  const [outGap, setOutGap] = useState({ gap: 0, left: false });
   const p = useLoad(open, reduce);
   const card = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -215,8 +219,15 @@ function Annotated({ note, surface, frame, wide, right, stacked, reduce, shown, 
         </span>
       </button>
       {open && shown && !stacked && (
-        <PopUp anchor={(el) => { card.current = el; register(el); }} note={note} surface={surface} p={p} dim={false} pinned={pinned} onUnpin={bind.onClick} bind={{ onPointerEnter: bind.onPointerEnter, onPointerLeave: bind.onPointerLeave }} drag={drag} style={{ position: "absolute", zIndex: dragging ? 32 : 30, width: 150, /* a phone or a cut-out: the card stands outside its picture. A WIDE picture (a dashboard, a chart) fills the column, so the card opens inside it, beside its number. */
-          ...(wide ? (right ? { left: `calc(${px}% + 22px)` } : { right: `calc(${100 - px}% + 22px)` }) : right ? { left: "calc(100% + 10px)" } : { right: "calc(100% + 10px)" }), ...(top ? { top: `calc(${py}% - 18px)` } : { bottom: `calc(${100 - py}% - 18px)` }), transform: `translate(${off.x + push.x}px, ${off.y + push.y}px)`, transition: `opacity 200ms${dragging || reduce ? "" : ", transform 380ms cubic-bezier(0.22, 1, 0.36, 1)"}` }} />
+        <PopUp anchor={(el) => { card.current = el; register(el);
+          /* a note that opens outside its picture also clears the whole figure (the stage or backdrop behind the picture), so it never sits on the graphic (Margaret, 2026-12-10) */
+          if (el && (note.side === "out" || note.key)) { const pic = el.offsetParent as HTMLElement | null, fig = el.closest("figure"); if (pic && fig) { const P = pic.getBoundingClientRect(), F = fig.getBoundingClientRect();
+            /* it opens in whichever margin its number is nearer to (Margaret, 2026-12-10: a note on the left can pop up and stay on the left) */
+            /* ...but only when the card fits between the scrollbar's section names and the figure; otherwise it takes the right margin, so it never sits on the names (Margaret, 2026-12-11). Either margin is outside the whole figure, so it is clear of the visual too. */
+            const railRight = Math.max(0, ...Array.from(document.querySelectorAll<HTMLElement>("[data-study-rail] button")).map((b) => (b.textContent?.trim() && getComputedStyle(b).opacity !== "0" ? b.getBoundingClientRect().right : 0)));
+            const x = P.left + (P.width * px) / 100, left = x - F.left < F.right - x && F.left - 12 - 150 >= railRight + 16, g = Math.max(0, left ? P.left - F.left : F.right - P.right);
+            setOutGap((v) => (Math.abs(v.gap - g) > 1 || v.left !== left ? { gap: g, left } : v)); } } }} note={note} surface={surface} p={p} dim={false} pinned={pinned} onUnpin={bind.onClick} bind={{ onPointerEnter: bind.onPointerEnter, onPointerLeave: bind.onPointerLeave }} drag={drag} style={{ position: "absolute", zIndex: dragging ? 32 : 30, width: 150, /* a phone or a cut-out: the card stands outside its picture. A WIDE picture (a dashboard, a chart) fills the column, so the card opens inside it, beside its number. */
+          ...(note.side === "out" || note.key ? (typeof window !== "undefined" && window.innerWidth >= 1360 ? { ...(outGap.left ? { right: `calc(100% + ${outGap.gap + 12}px)` } : { left: `calc(100% + ${outGap.gap + 12}px)` }), top: `calc(${py}% - 18px)` } : { left: `clamp(0px, calc(${px}% - 12px), calc(100% - 150px))`, top: "calc(100% + 10px)" }) : { ...(wide ? (right ? { left: `calc(${px}% + 22px)` } : { right: `calc(${100 - px}% + 22px)` }) : right ? { left: "calc(100% + 10px)" } : { right: "calc(100% + 10px)" }), ...(top ? { top: `calc(${py}% - 18px)` } : { bottom: `calc(${100 - py}% - 18px)` }) }), transform: `translate(${off.x + push.x}px, ${off.y + push.y}px)`, /* while its words are still loading a card is placed, not slid: the push that clears a neighbouring card used to animate 380ms as the card appeared, so the square drifted up or down while the text loaded (Margaret, 2026-12-11) */ transition: `opacity 200ms${dragging || reduce || p < 1 ? "" : ", transform 380ms cubic-bezier(0.22, 1, 0.36, 1)"}` }} />
       )}
     </>
   );
@@ -276,7 +287,9 @@ export default function NoteStage({ notes: given, className = "", children, stac
       const passing = performance.now() - scrolled.current < 1200 && r.top < mid && r.bottom > mid;
       setHintOn(near || passing);
     };
-    const reached = () => { const el = stage.current; if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.62) setStarted(true); };
+    /* the numbers start once the picture is properly in view (its top in the upper 40% of the window, or all of it on screen). It was 62%, which started them
+       while most of the picture was still below the fold, so they had all appeared before anyone could watch them (Margaret, 2026-12-10). */
+    const reached = () => { const el = stage.current; if (!el) return; const r = el.getBoundingClientRect(); if (r.top <= window.innerHeight * 0.4 || r.bottom <= window.innerHeight) setStarted(true); };
     const onScroll = () => { reached(); scrolled.current = performance.now(); place(); window.setTimeout(place, 1250); };
     const onMove = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; mouse.current = { x: e.clientX, y: e.clientY }; place(); };
     reached();
@@ -285,6 +298,17 @@ export default function NoteStage({ notes: given, className = "", children, stac
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); window.removeEventListener("pointermove", onMove); };
   }, []);
+
+  /* KEY notes open themselves once the numbers are all out, and stay open beside the picture until pressed (Margaret, 2026-12-10: "have them be automatically
+     pressed on when you scroll past ... just stays on the screen to the side"). They were printed under the picture for a day; that is gone. */
+  const keyed = useRef(false);
+  useEffect(() => {
+    if (keyed.current || !started || shown < notes.length) return;
+    keyed.current = true;
+    const keys = notes.filter((n) => n.key).map((n) => n.n);
+    /* only where there is a margin to open into: on a narrower window a pinned card falls under its picture and covered the text there, so key notes stay as ordinary hover notes (2026-12-11) */
+    if (keys.length && window.innerWidth >= 1360) setHeld((h) => (h.length ? h : keys));
+  }, [started, shown, notes]);
 
   /* one number at a time, 280ms apart */
   const count = notes.length;
