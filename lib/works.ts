@@ -705,7 +705,7 @@ export const works: Work[] = [
         /* Margaret, 2026-11-02: the field and the standing, in her words */
         items: [
           { value: "Finalist", label: "Global Student Startup Competition, Seoul" },
-          { value: "100+ teams", label: "from around the world, Harvard, Stanford and Cornell among them" },
+          { value: "100+ teams", label: "from around the world, Harvard, Stanford, Cornell and Oxford among them" /* all four (Margaret, 2026-12-11) */ },
           { value: "First", label: "USC All Star Team at the competition" },
         ],
       },

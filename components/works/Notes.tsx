@@ -21,7 +21,7 @@ import type { StudyNote } from "@/lib/works";
       never overlap each other or a number, stay inside the visual unless
       dragged out, and can be dragged
     - the site's cursor pill teaches: "Hover over to see my notes" until a
-      note has been opened, "Press to pin" until one has been pinned
+      note has been opened (the "Press to pin" pill that followed it was removed 2026-12-11)
     - a small switch in the visual's corner takes its notes away
     - on a phone there is no room beside the pictures: a tap opens the note
       in one slot under them
@@ -206,7 +206,7 @@ function Annotated({ note, surface, frame, wide, right, stacked, reduce, shown, 
         aria-expanded={open}
         aria-pressed={pinned}
         data-pin
-        data-bubble={teach && !pinned ? "Press to pin" : undefined}
+        /* the "Press to pin" cursor pill is gone (Margaret, 2026-12-11) */
         tabIndex={shown ? 0 : -1}
         {...bind}
         className="group absolute z-20 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none"

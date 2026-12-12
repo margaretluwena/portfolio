@@ -255,7 +255,7 @@ export const atlixV2 = () => { const w = problemThenShipped(rewrite("atlix", {
     type: "essay", rail: "Results",
     title: "We were named a World Top Finalist in Seoul!", // the exclamation mark is hers (2026-12-11)
     body: [
-      "Atlix finished ahead of teams from Harvard, Cornell and Oxford at the 2026 Global Student Startup Competition.",
+      "Atlix finished ahead of teams from Harvard, Stanford, Cornell and Oxford at the 2026 Global Student Startup Competition.",
     ],
     /* the full width of the column again, as a shorter strip: the screen above the team's heads and the floor are cropped away (Margaret, 2026-12-11: first "it's kinda huge on the page", then "I want the width to be the same across the page, but you can make it thinner"); the uncropped photo is kept beside it */
     visual: { kind: "image", plain: true, media: { src: "/images/atlix/gssc-top-finalist-wide.jpg", alt: "The five Atlix teammates on stage at the 2026 Asian Leadership Conference in Seoul, holding a board that reads GSSC 2026 World Top Finalist" }, caption: "On stage at the Asian Leadership Conference in Seoul, May 2026." },

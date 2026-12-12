@@ -46,7 +46,7 @@ function Frame({ id, name, note, children, bg = "#fff" }: { id: string; name: st
 }
 
 const NAME = "MARGARET LUWENA";
-const TAGLINE = "indexing for delight"; // Margaret's pick, 2026-12-02
+const TAGLINE = "delighting in details"; // Margaret's pick, 2026-12-11 (was "indexing for delight", 2026-12-02)
 
 export default function Lab() {
   const root = useRef<HTMLDivElement>(null);
@@ -76,7 +76,7 @@ export default function Lab() {
         {/* direction A with tagline 1 (Margaret, 2026-12-02). No white box behind the type
             ("harsh", "jarring"): a feathered veil pales the glyphs under the words instead, so
             the sky runs on behind them and the type still reads */}
-        <Frame id="A" name="Name in the sky" note="indexing for delight">
+        <Frame id="A" name="Name in the sky" note="delighting in details">
           {wind !== null && <Sky tall={135} options={{ cellSize: 10, cover: 0.6, wind, depth: 1.25, hills: 0.1, flowers: 0, hillTexture: 0, seed: 11 }} />}
           <div style={{ position: "absolute", left: -40, bottom: -30, width: 760, height: 300, background: "radial-gradient(ellipse at 42% 55%, rgba(255,255,255,0.74) 0%, rgba(255,255,255,0.7) 45%, rgba(255,255,255,0) 72%)", filter: "blur(18px)" }} />
           <div style={{ position: "absolute", left: 72, bottom: 64, display: "flex", flexDirection: "column", gap: 14 }}>
